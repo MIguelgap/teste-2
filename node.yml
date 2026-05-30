@@ -1,0 +1,82 @@
+const processList = document.querySelector("#process-list");
+const timeline = document.querySelector("#timeline");
+const summary = document.querySelector("#summary");
+const simulateButton = document.querySelector("#simulate");
+const algorithmInput = document.querySelector("#algorithm");
+const quantumInput = document.querySelector("#quantum");
+
+let processes = [];
+
+async function loadProcesses() {
+  const response = await fetch("/api/processes");
+  processes = await response.json();
+  renderProcesses();
+}
+
+function renderProcesses() {
+  processList.innerHTML = processes.map((process) => `
+    <div class="process">
+      <div class="process-color" style="background:${process.color}"></div>
+      <div>
+        <strong>${process.id} - ${process.name}</strong>
+        <span>Chegada: ${process.arrivalTime} | Execução: ${process.burstTime} | Prioridade: ${process.priority}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderSummary(result) {
+  summary.innerHTML = `
+    <div class="metric"><span>Algoritmo</span><strong>${result.algorithm}</strong></div>
+    <div class="metric"><span>Tempo médio de espera</span><strong>${result.metrics.averageWaitingTime}</strong></div>
+    <div class="metric"><span>Tempo médio de retorno</span><strong>${result.metrics.averageTurnaroundTime}</strong></div>
+    <div class="metric"><span>Uso da CPU</span><strong>${result.metrics.cpuUsage}%</strong></div>
+    <div class="metric"><span>Tempo total</span><strong>${result.metrics.totalTime}</strong></div>
+  `;
+}
+
+function renderTimeline(result) {
+  timeline.innerHTML = result.timeline.map((item) => {
+    const duration = item.end - item.start;
+    const width = Math.max(90, duration * 42);
+
+    return `
+      <div
+        class="block ${item.idle ? "idle" : ""}"
+        style="background:${item.color || "#94a3b8"}; min-width:${width}px"
+        title="${item.name}"
+      >
+        ${item.id}
+        <small>${item.start} → ${item.end}</small>
+      </div>
+    `;
+  }).join("");
+}
+
+async function simulate() {
+  const response = await fetch("/api/simulate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      algorithm: algorithmInput.value,
+      quantum: Number(quantumInput.value),
+      processes
+    })
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    alert(result.error || "Erro ao simular.");
+    return;
+  }
+
+  renderSummary(result);
+  renderTimeline(result);
+}
+
+simulateButton.addEventListener("click", simulate);
+
+loadProcesses().then(simulate);

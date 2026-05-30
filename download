@@ -1,0 +1,107 @@
+# SO Process Race
+
+Projeto acadêmico funcional para a disciplina de **Sistemas Operacionais**.
+
+O sistema apresenta uma simulação visual de escalonamento de processos, mostrando como a CPU executa tarefas de acordo com diferentes algoritmos.
+
+## Objetivo do projeto
+
+Transformar um conteúdo teórico de Sistemas Operacionais em uma aplicação web simples, funcional e apresentável.
+
+O projeto permite demonstrar:
+
+- Processos;
+- Tempo de chegada;
+- Tempo de execução;
+- Prioridade;
+- Quantum;
+- Escalonamento de CPU;
+- Linha do tempo de execução;
+- Tempo médio de espera;
+- Tempo médio de retorno;
+- Uso da CPU.
+
+## Algoritmos implementados
+
+| Algoritmo | Descrição |
+|---|---|
+| FCFS | Executa os processos por ordem de chegada |
+| SJF | Executa primeiro o processo com menor tempo de execução |
+| Prioridade | Executa primeiro o processo com maior prioridade |
+| Round Robin | Divide a execução em fatias de tempo chamadas quantum |
+
+## Tecnologias utilizadas
+
+- JavaScript
+- Node.js
+- Express
+- HTML5
+- CSS3
+- Jest
+- Supertest
+
+## Estrutura do projeto
+
+```text
+so-process-race/
+├── public/
+│   ├── app.js
+│   ├── index.html
+│   └── style.css
+├── src/
+│   ├── index.js
+│   └── scheduler.js
+├── tests/
+│   ├── api.test.js
+│   └── scheduler.test.js
+├── package.json
+└── README.md
+```
+
+## Como executar
+
+Instale as dependências:
+
+```bash
+npm install
+```
+
+Execute o projeto:
+
+```bash
+npm start
+```
+
+Acesse no navegador:
+
+```text
+http://localhost:3000
+```
+
+## Como executar em modo desenvolvimento
+
+```bash
+npm run dev
+```
+
+## Como executar os testes
+
+```bash
+npm test
+```
+
+## Explicação para apresentação
+
+Este projeto simula o funcionamento de algoritmos de escalonamento de processos em Sistemas Operacionais.
+
+O usuário escolhe o algoritmo desejado e o sistema envia os dados para o servidor Node.js. O servidor processa a lógica de escalonamento e devolve a linha do tempo de execução. A interface mostra visualmente a ordem dos processos, o tempo total, o tempo médio de espera, o tempo médio de retorno e a porcentagem de uso da CPU.
+
+O projeto é importante porque mostra, de forma prática, como o sistema operacional decide qual processo será executado pela CPU em cada momento.
+
+## Sugestão de fala curta
+
+Bom dia/boa tarde. Nosso projeto se chama SO Process Race. Ele é um simulador visual de escalonamento de processos, desenvolvido em JavaScript com Node.js e Express. A proposta é representar de forma prática como o sistema operacional organiza a execução dos processos na CPU.
+
+Na aplicação, é possível escolher entre FCFS, SJF, Prioridade e Round Robin. Após a simulação, o sistema exibe a linha do tempo de execução, o tempo médio de espera, o tempo médio de retorno, o uso da CPU e o tempo total.
+
+Com isso, conseguimos transformar um conceito teórico de Sistemas Operacionais em uma ferramenta visual, interativa e fácil de apresentar.

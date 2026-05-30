@@ -1,0 +1,305 @@
+function validateProcesses(processes) {
+  if (!Array.isArray(processes) || processes.length === 0) {
+    throw new Error("A lista de processos não pode estar vazia.");
+  }
+
+  return processes.map((process, index) => ({
+    id: process.id || `P${index + 1}`,
+    name: process.name || `Processo ${index + 1}`,
+    burstTime: Number(process.burstTime),
+    arrivalTime: Number(process.arrivalTime ?? 0),
+    priority: Number(process.priority ?? 1),
+    color: process.color || "#4f46e5"
+  })).map((process) => {
+    if (Number.isNaN(process.burstTime) || process.burstTime <= 0) {
+      throw new Error(`Tempo de execução inválido para ${process.name}.`);
+    }
+
+    if (Number.isNaN(process.arrivalTime) || process.arrivalTime < 0) {
+      throw new Error(`Tempo de chegada inválido para ${process.name}.`);
+    }
+
+    if (Number.isNaN(process.priority) || process.priority <= 0) {
+      throw new Error(`Prioridade inválida para ${process.name}.`);
+    }
+
+    return process;
+  });
+}
+
+function buildMetrics(timeline, originalProcesses) {
+  const finishTimes = {};
+  const firstExecution = {};
+
+  timeline.forEach((item) => {
+    if (!item.idle) {
+      finishTimes[item.id] = item.end;
+      if (firstExecution[item.id] === undefined) {
+        firstExecution[item.id] = item.start;
+      }
+    }
+  });
+
+  const processes = originalProcesses.map((process) => {
+    const completionTime = finishTimes[process.id] ?? 0;
+    const turnaroundTime = completionTime - process.arrivalTime;
+    const waitingTime = turnaroundTime - process.burstTime;
+    const responseTime = (firstExecution[process.id] ?? process.arrivalTime) - process.arrivalTime;
+
+    return {
+      ...process,
+      completionTime,
+      turnaroundTime,
+      waitingTime,
+      responseTime
+    };
+  });
+
+  const averageWaitingTime = Number(
+    (processes.reduce((sum, process) => sum + process.waitingTime, 0) / processes.length).toFixed(2)
+  );
+
+  const averageTurnaroundTime = Number(
+    (processes.reduce((sum, process) => sum + process.turnaroundTime, 0) / processes.length).toFixed(2)
+  );
+
+  const totalTime = timeline.length ? timeline[timeline.length - 1].end : 0;
+  const busyTime = timeline
+    .filter((item) => !item.idle)
+    .reduce((sum, item) => sum + (item.end - item.start), 0);
+
+  const cpuUsage = totalTime === 0 ? 0 : Number(((busyTime / totalTime) * 100).toFixed(2));
+
+  return {
+    processes,
+    averageWaitingTime,
+    averageTurnaroundTime,
+    cpuUsage,
+    totalTime
+  };
+}
+
+function scheduleFCFS(processes) {
+  const list = validateProcesses(processes).sort((a, b) => a.arrivalTime - b.arrivalTime);
+  const timeline = [];
+  let clock = 0;
+
+  list.forEach((process) => {
+    if (clock < process.arrivalTime) {
+      timeline.push({
+        id: "IDLE",
+        name: "CPU ociosa",
+        start: clock,
+        end: process.arrivalTime,
+        idle: true
+      });
+      clock = process.arrivalTime;
+    }
+
+    timeline.push({
+      id: process.id,
+      name: process.name,
+      start: clock,
+      end: clock + process.burstTime,
+      color: process.color
+    });
+
+    clock += process.burstTime;
+  });
+
+  return {
+    algorithm: "FCFS",
+    description: "Executa os processos por ordem de chegada.",
+    timeline,
+    metrics: buildMetrics(timeline, list)
+  };
+}
+
+function scheduleSJF(processes) {
+  const list = validateProcesses(processes);
+  const remaining = [...list];
+  const timeline = [];
+  let clock = 0;
+
+  while (remaining.length > 0) {
+    const available = remaining
+      .filter((process) => process.arrivalTime <= clock)
+      .sort((a, b) => a.burstTime - b.burstTime || a.arrivalTime - b.arrivalTime);
+
+    if (available.length === 0) {
+      const nextArrival = Math.min(...remaining.map((process) => process.arrivalTime));
+      timeline.push({
+        id: "IDLE",
+        name: "CPU ociosa",
+        start: clock,
+        end: nextArrival,
+        idle: true
+      });
+      clock = nextArrival;
+      continue;
+    }
+
+    const selected = available[0];
+    const index = remaining.findIndex((process) => process.id === selected.id);
+    remaining.splice(index, 1);
+
+    timeline.push({
+      id: selected.id,
+      name: selected.name,
+      start: clock,
+      end: clock + selected.burstTime,
+      color: selected.color
+    });
+
+    clock += selected.burstTime;
+  }
+
+  return {
+    algorithm: "SJF",
+    description: "Executa primeiro o processo de menor tempo de CPU disponível.",
+    timeline,
+    metrics: buildMetrics(timeline, list)
+  };
+}
+
+function schedulePriority(processes) {
+  const list = validateProcesses(processes);
+  const remaining = [...list];
+  const timeline = [];
+  let clock = 0;
+
+  while (remaining.length > 0) {
+    const available = remaining
+      .filter((process) => process.arrivalTime <= clock)
+      .sort((a, b) => a.priority - b.priority || a.arrivalTime - b.arrivalTime);
+
+    if (available.length === 0) {
+      const nextArrival = Math.min(...remaining.map((process) => process.arrivalTime));
+      timeline.push({
+        id: "IDLE",
+        name: "CPU ociosa",
+        start: clock,
+        end: nextArrival,
+        idle: true
+      });
+      clock = nextArrival;
+      continue;
+    }
+
+    const selected = available[0];
+    const index = remaining.findIndex((process) => process.id === selected.id);
+    remaining.splice(index, 1);
+
+    timeline.push({
+      id: selected.id,
+      name: selected.name,
+      start: clock,
+      end: clock + selected.burstTime,
+      color: selected.color
+    });
+
+    clock += selected.burstTime;
+  }
+
+  return {
+    algorithm: "Prioridade",
+    description: "Executa primeiro o processo disponível com maior prioridade numérica menor.",
+    timeline,
+    metrics: buildMetrics(timeline, list)
+  };
+}
+
+function scheduleRoundRobin(processes, quantum = 2) {
+  const list = validateProcesses(processes).sort((a, b) => a.arrivalTime - b.arrivalTime);
+  const timeQuantum = Number(quantum);
+
+  if (Number.isNaN(timeQuantum) || timeQuantum <= 0) {
+    throw new Error("Quantum inválido.");
+  }
+
+  const remainingTime = Object.fromEntries(list.map((process) => [process.id, process.burstTime]));
+  const timeline = [];
+  const queue = [];
+  let clock = 0;
+  let index = 0;
+
+  const addArrivedProcesses = () => {
+    while (index < list.length && list[index].arrivalTime <= clock) {
+      queue.push(list[index]);
+      index += 1;
+    }
+  };
+
+  while (queue.length > 0 || index < list.length) {
+    addArrivedProcesses();
+
+    if (queue.length === 0) {
+      const nextArrival = list[index].arrivalTime;
+      timeline.push({
+        id: "IDLE",
+        name: "CPU ociosa",
+        start: clock,
+        end: nextArrival,
+        idle: true
+      });
+      clock = nextArrival;
+      addArrivedProcesses();
+    }
+
+    const current = queue.shift();
+    const slice = Math.min(timeQuantum, remainingTime[current.id]);
+    const start = clock;
+    const end = clock + slice;
+
+    timeline.push({
+      id: current.id,
+      name: current.name,
+      start,
+      end,
+      color: current.color
+    });
+
+    clock = end;
+    remainingTime[current.id] -= slice;
+
+    addArrivedProcesses();
+
+    if (remainingTime[current.id] > 0) {
+      queue.push(current);
+    }
+  }
+
+  return {
+    algorithm: "Round Robin",
+    description: `Executa cada processo por fatias de tempo com quantum ${timeQuantum}.`,
+    timeline,
+    metrics: buildMetrics(timeline, list)
+  };
+}
+
+function runScheduler(algorithm, processes, quantum = 2) {
+  const selectedAlgorithm = String(algorithm || "rr").toLowerCase();
+
+  const algorithms = {
+    fcfs: scheduleFCFS,
+    sjf: scheduleSJF,
+    priority: schedulePriority,
+    prioridade: schedulePriority,
+    rr: (items) => scheduleRoundRobin(items, quantum),
+    roundrobin: (items) => scheduleRoundRobin(items, quantum)
+  };
+
+  if (!algorithms[selectedAlgorithm]) {
+    throw new Error("Algoritmo inválido. Use: fcfs, sjf, priority ou rr.");
+  }
+
+  return algorithms[selectedAlgorithm](processes);
+}
+
+module.exports = {
+  runScheduler,
+  scheduleFCFS,
+  scheduleSJF,
+  schedulePriority,
+  scheduleRoundRobin
+};

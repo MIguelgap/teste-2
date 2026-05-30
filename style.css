@@ -1,0 +1,48 @@
+const express = require("express");
+const path = require("path");
+const { runScheduler } = require("./scheduler");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const defaultProcesses = [
+  { id: "P1", name: "Navegador", burstTime: 6, arrivalTime: 0, priority: 2, color: "#38bdf8" },
+  { id: "P2", name: "Editor de Texto", burstTime: 4, arrivalTime: 1, priority: 1, color: "#22c55e" },
+  { id: "P3", name: "Player de Música", burstTime: 5, arrivalTime: 2, priority: 3, color: "#f97316" },
+  { id: "P4", name: "Antivírus", burstTime: 3, arrivalTime: 3, priority: 1, color: "#a855f7" }
+];
+
+app.use(express.json());
+app.use(express.static(path.join(__dirname, "..", "public")));
+
+app.get("/api/health", (request, response) => {
+  response.json({
+    status: "online",
+    project: "SO Process Race",
+    discipline: "Sistemas Operacionais"
+  });
+});
+
+app.get("/api/processes", (request, response) => {
+  response.json(defaultProcesses);
+});
+
+app.post("/api/simulate", (request, response) => {
+  try {
+    const { algorithm = "rr", quantum = 2, processes = defaultProcesses } = request.body;
+    const result = runScheduler(algorithm, processes, quantum);
+    response.json(result);
+  } catch (error) {
+    response.status(400).json({
+      error: error.message
+    });
+  }
+});
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`SO Process Race rodando em http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
